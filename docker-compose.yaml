@@ -56,6 +56,9 @@ services:
       - type: bind
         source: ./.data
         target: /static
+      - type: bind
+        source: ./config
+        target: /app/config
     environment:
       - POSTGRES_HOST=db
       - RAY_DASHBOARD_HOST=0.0.0.0
