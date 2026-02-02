@@ -51,7 +51,7 @@ class TranscriptionAdapter(ABC):
 
     @classmethod
     @overload
-    async def start(cls, audio_file_path_or_recording: Path) -> TranscriptionJobMessageData:
+    async def start(cls, audio_file_path_or_recording: Path, language: str = "en-GB") -> TranscriptionJobMessageData:
         """Starts a transcription job asynchronously.
 
         This method begins the transcription process for the given audio file path
@@ -62,6 +62,8 @@ class TranscriptionAdapter(ABC):
             audio_file_path_or_recording:
                 A Path object representing the file path to the audio or a
                 recording to be processed.
+            language:
+                The language code for transcription (e.g., "en-GB", "ja-JP").
 
         Returns:
             A TranscriptionJobMessageData object containing information about the
@@ -70,7 +72,9 @@ class TranscriptionAdapter(ABC):
 
     @classmethod
     @overload
-    async def start(cls, audio_file_path_or_recording: Recording) -> TranscriptionJobMessageData:
+    async def start(
+        cls, audio_file_path_or_recording: Recording, language: str = "en-GB"
+    ) -> TranscriptionJobMessageData:
         """Starts a transcription job asynchronously.
 
         This method begins the transcription process for the given audio file path
@@ -81,6 +85,8 @@ class TranscriptionAdapter(ABC):
             audio_file_path_or_recording:
                 A Recording object representing the file path to the audio or a
                 recording to be processed.
+            language:
+                The language code for transcription (e.g., "en-GB", "ja-JP").
 
         Returns:
             A TranscriptionJobMessageData object containing information about the
@@ -89,7 +95,9 @@ class TranscriptionAdapter(ABC):
 
     @classmethod
     @abstractmethod
-    async def start(cls, audio_file_path_or_recording: Path | Recording) -> TranscriptionJobMessageData: ...
+    async def start(
+        cls, audio_file_path_or_recording: Path | Recording, language: str = "en-GB"
+    ) -> TranscriptionJobMessageData: ...
 
     @classmethod
     @abstractmethod

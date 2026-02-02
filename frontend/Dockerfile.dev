@@ -2,10 +2,17 @@ FROM node:23-alpine
 
 WORKDIR /app
 
+# Install curl for healthcheck
+RUN apk add --no-cache curl
+
 # Install dependencies based on the preferred package manager
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm install
 
 COPY frontend .
 
-ENTRYPOINT [ "npm", "run", "dev" ]
+# Copy and make entrypoint executable
+COPY frontend/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT [ "/entrypoint.sh" ]

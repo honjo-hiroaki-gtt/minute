@@ -101,7 +101,7 @@ services:
       - .env
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     environment:
       - BACKEND_HOST=http://backend:8080
       - NEXT_PUBLIC_SENTRY_DSN=$SENTRY_DSN

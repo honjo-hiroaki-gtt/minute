@@ -28,7 +28,7 @@ def updated_datetime_column():
 
 class BaseTableMixin(SQLModel):
     # Note, we can't add created/updated_datetime Columns here, as each table needs its own instance of these Columns
-    model_config = {  # noqa: RUF012
+    model_config = {
         "from_attributes": True,
     }
 
@@ -153,6 +153,7 @@ class Transcription(BaseTableMixin, table=True):
         default=JobStatus.AWAITING_START, sa_column_kwargs={"server_default": JobStatus.AWAITING_START.name}
     )
     error: str | None = Field(default=None)
+    language: str = Field(default="en-GB", sa_column_kwargs={"server_default": "en-GB"})
     user: User | None = Relationship(back_populates="transcriptions")
     user_id: UUID | None = Field(default=None, foreign_key="user.id")
     minutes: list[Minute] = Relationship(

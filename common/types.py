@@ -33,6 +33,7 @@ class TranscriptionCreateRequest(BaseModel):
     template_id: uuid.UUID | None = None
     agenda: str | None = None
     title: str | None = None
+    language: str = "auto"
 
 
 class RecordingCreateRequest(BaseModel):
@@ -96,6 +97,7 @@ class TranscriptionGetResponse(BaseModel):
     dialogue_entries: list[DialogueEntry] | None
     status: JobStatus
     created_datetime: datetime
+    language: str = "en-GB"
 
 
 class SingleRecording(BaseModel):
@@ -185,6 +187,7 @@ class TranscriptionJobMessageData(BaseModel):
         default="synchronous",
     )
     transcript: list[DialogueEntry] | None = Field(description="Transcript of the transcription", default=None)
+    detected_language: str | None = Field(description="Language detected by the transcription service", default=None)
 
 
 class WorkerMessage(BaseModel):
@@ -212,6 +215,18 @@ class AgendaUsage(StrEnum):
     NOT_USED = auto()
     OPTIONAL = auto()
     REQUIRED = auto()
+
+
+class SupportedLanguage(StrEnum):
+    """Supported languages for transcription and minute generation."""
+
+    AUTO = "auto"
+    ENGLISH_GB = "en-GB"
+    JAPANESE = "ja-JP"
+
+
+# Languages to use for auto-detection (Azure Speech-to-Text supports multiple locales)
+AUTO_DETECT_LANGUAGES = ["en-GB", "ja-JP"]
 
 
 class TemplateMetadata(BaseModel):

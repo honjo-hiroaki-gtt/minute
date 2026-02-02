@@ -47,7 +47,7 @@ export const useStartTranscription = (
   })
 
   const onSubmit = useCallback(
-    async ({ file, template, agenda, recordingId }: TranscriptionForm) => {
+    async ({ file, template, agenda, recordingId, language }: TranscriptionForm) => {
       if (!file) {
         return
       }
@@ -61,6 +61,7 @@ export const useStartTranscription = (
       posthog.capture('transcription_started', {
         file_type: file.type || '',
         source,
+        language,
       })
       await createRecording(
         { body: { file_extension } },
@@ -77,6 +78,7 @@ export const useStartTranscription = (
                         template_id: template.id,
                         template_name: template.name,
                         agenda,
+                        language,
                       },
                     },
                     {
@@ -108,6 +110,7 @@ export const useStartTranscription = (
     defaultValues: {
       file: null,
       template: { name: 'General', agenda_usage: 'optional' },
+      language: 'auto',
       ...defaultValues,
     },
   })

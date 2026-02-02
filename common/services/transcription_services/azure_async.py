@@ -57,7 +57,9 @@ class AzureBatchTranscriptionAdapter(TranscriptionAdapter):
         wait=wait_exponential(multiplier=1, min=4, max=10),
         stop=stop_after_attempt(5),
     )
-    async def start(cls, audio_file_path_or_recording: Path | Recording) -> TranscriptionJobMessageData:
+    async def start(
+        cls, audio_file_path_or_recording: Path | Recording, language: str = "en-GB"
+    ) -> TranscriptionJobMessageData:
         """
         Async version of transcribe audio using Azure Speech-to-Text API
         """
@@ -78,7 +80,7 @@ class AzureBatchTranscriptionAdapter(TranscriptionAdapter):
                 "contentUrls": [
                     presigned_url,
                 ],
-                "locale": "en-GB",
+                "locale": language,
                 "displayName": job_name,
                 "model": None,
                 "properties": {

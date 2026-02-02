@@ -24,9 +24,11 @@ class AWSTranscribeAdapter(TranscriptionAdapter):
     adapter_type = AdapterType.ASYNC
 
     @classmethod
-    async def start(cls, audio_file_path_or_recording: Path | Recording) -> TranscriptionJobMessageData:
+    async def start(
+        cls, audio_file_path_or_recording: Path | Recording, language: str = "en-GB"
+    ) -> TranscriptionJobMessageData:
         """
-        Async version of transcribe audio using Azure Speech-to-Text API
+        Async version of transcribe audio using AWS Transcribe API
         """
         transcribe = boto3.client("transcribe", region_name=settings.AWS_REGION)
         file_name = uuid.uuid4()
@@ -38,7 +40,7 @@ class AWSTranscribeAdapter(TranscriptionAdapter):
             Media={"MediaFileUri": s3_uri},
             OutputBucketName=settings.DATA_S3_BUCKET,
             OutputKey=f"app_data/transcribe-output/{file_name}/",
-            LanguageCode="en-GB",
+            LanguageCode=language,
             Settings={"ShowSpeakerLabels": True, "MaxSpeakerLabels": 30},
         )
 

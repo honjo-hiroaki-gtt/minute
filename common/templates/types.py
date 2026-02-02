@@ -68,7 +68,9 @@ class SimpleTemplate(Template, Protocol):
     citations_required: bool
 
     @classmethod
-    def prompt(cls, transcript: list[DialogueEntry], agenda: str | None = None) -> list[dict[str, str]]:
+    def prompt(
+        cls, transcript: list[DialogueEntry], agenda: str | None = None, language: str = "en-GB"
+    ) -> list[dict[str, str]]:
         """
         Generates a formatted prompt based on a transcript of dialogue entries and an agenda.
 
@@ -81,6 +83,7 @@ class SimpleTemplate(Template, Protocol):
                 dialogue data to be included in the prompt.
             agenda: An optional agenda or topic that will influence the
                 content or context of the prompt.
+            language: Language code for the output (e.g., "en-GB", "ja-JP").
 
         Returns:
             list[dict[str, str]]: A list of dictionaries, where each dictionary contains
@@ -93,8 +96,9 @@ class SimpleTemplate(Template, Protocol):
         cls,
         minute: Minute,
     ) -> MinuteAndHallucinations:
+        language = minute.transcription.language
         chatbot = create_default_chatbot(FastOrBestLLM.BEST)
-        minutes = await chatbot.chat(cls.prompt(minute.transcription.dialogue_entries, minute.agenda))
+        minutes = await chatbot.chat(cls.prompt(minute.transcription.dialogue_entries, minute.agenda, language))
         hallucinations = await chatbot.hallucination_check()
         if cls.citations_required:
             minutes = await add_citations_to_minute(

@@ -28,7 +28,12 @@ class CareAssessmentV2(SimpleTemplate):
     temperature = 0.0
 
     @classmethod
-    def prompt(cls, transcript: list[DialogueEntry], agenda: str | None = None) -> list[dict[str, str]]:  # noqa: ARG003
+    def prompt(
+        cls,
+        transcript: list[DialogueEntry],
+        agenda: str | None = None,  # noqa: ARG003
+        language: str = "en-GB",  # noqa: ARG003
+    ) -> list[dict[str, str]]:
         return [
             {
                 "role": "system",

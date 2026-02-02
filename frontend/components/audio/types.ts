@@ -1,3 +1,4 @@
+import { SupportedLanguageCode } from '@/components/language-select/language-select'
 import { Template } from '@/types/templates'
 
 export type TranscriptionForm = {
@@ -5,4 +6,5 @@ export type TranscriptionForm = {
   template: Template
   agenda?: string
   recordingId?: string
+  language: SupportedLanguageCode
 }

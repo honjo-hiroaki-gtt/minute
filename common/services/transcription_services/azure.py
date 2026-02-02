@@ -12,7 +12,7 @@ from common.services.exceptions import TranscriptionFailedError
 from common.services.transcription_services.adapter import AdapterType, TranscriptionAdapter
 from common.services.transcription_services.azure_common import TOO_MANY_REQUESTS, convert_to_dialogue_entries
 from common.settings import get_settings
-from common.types import TranscriptionJobMessageData
+from common.types import AUTO_DETECT_LANGUAGES, TranscriptionJobMessageData
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -37,7 +37,9 @@ class AzureSpeechAdapter(TranscriptionAdapter):
         wait=wait_exponential(multiplier=1, min=4, max=10),
         stop=stop_after_attempt(5),
     )
-    async def start(cls, audio_file_path_or_recording: Path | Recording) -> TranscriptionJobMessageData:
+    async def start(
+        cls, audio_file_path_or_recording: Path | Recording, language: str = "en-GB"
+    ) -> TranscriptionJobMessageData:
         """Transcribe using Azure Speech-to-Text API."""
         # Use your existing Azure transcription function
         """
@@ -47,12 +49,16 @@ class AzureSpeechAdapter(TranscriptionAdapter):
         with sentry_sdk.start_transaction(op="process", name="read_file_before_azure_transcribe") as transaction:
             async with aiofiles.open(audio_file_path_or_recording, "rb") as audio_file:
                 audio_content = await audio_file.read()
+                # For auto-detection, use multiple locales
+                if language == "auto":
+                    locales = AUTO_DETECT_LANGUAGES
+                else:
+                    locales = [language]
+                locales_json = ",".join(f'"{loc}"' for loc in locales)
+                definition = f'{{"locales":[{locales_json}],"diarization":{{"enabled":true}},"profanityFilterMode":"None"}}'
                 files: Any = {
                     "audio": ("audio.wav", audio_content),
-                    "definition": (
-                        None,
-                        '{"locales":["en-GB"],"diarization":{"enabled":true},"profanityFilterMode":"None"}',
-                    ),
+                    "definition": (None, definition),
                 }
             transaction.set_data("file_size", audio_file_path_or_recording.stat().st_size)
             transaction.set_data("file_type", audio_file_path_or_recording.suffix.lower())
@@ -84,8 +90,17 @@ class AzureSpeechAdapter(TranscriptionAdapter):
                 if not phrases:
                     error_msg = "No transcription phrases found in response"
                     raise TranscriptionFailedError(error_msg)
+
+                # Extract detected language from response
+                detected_language = None
+                if language == "auto" and phrases:
+                    # Azure returns locale in each phrase, use the first one
+                    detected_language = phrases[0].get("locale")
+
                 return TranscriptionJobMessageData(
-                    transcription_service=cls.name, transcript=convert_to_dialogue_entries(phrases)
+                    transcription_service=cls.name,
+                    transcript=convert_to_dialogue_entries(phrases),
+                    detected_language=detected_language,
                 )
 
     @classmethod

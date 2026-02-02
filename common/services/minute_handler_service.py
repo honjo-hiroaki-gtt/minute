@@ -120,7 +120,8 @@ class MinuteHandlerService:
         except Exception as e:
             raise MinuteGenerationFailedError from e
         try:
-            meeting_type = cls.predict_meeting(minute_version.minute.transcription.dialogue_entries)
+            language = minute_version.minute.transcription.language
+            meeting_type = cls.predict_meeting(minute_version.minute.transcription.dialogue_entries, language)
             logger.info("%s: Predicted minute version %s", minute_version.minute_id, meeting_type)
             html_content, hallucinations = await cls.generate_minutes(meeting_type, minute_version.minute)
             cls.update_minute_version(
@@ -192,7 +193,7 @@ class MinuteHandlerService:
             case _:
                 result, hallucinations = await cls.generate_full_minutes(minute)
         result = mistune.html(result)
-        return cast(str, result), hallucinations
+        return cast("str", result), hallucinations
 
     @classmethod
     async def generate_full_minutes(cls, minute: Minute) -> MinuteAndHallucinations:
@@ -206,7 +207,10 @@ class MinuteHandlerService:
             template = TemplateManager.get_template(minute.template_name)
             result, hallucinations = await template.generate(minute)
         logger.info("%s: Successfully generated minute", minute.id)
-        result = convert_american_to_british_spelling(result)
+        # Only apply British English spelling conversion for English language
+        language = minute.transcription.language
+        if language.startswith("en"):
+            result = convert_american_to_british_spelling(result)
         return result, hallucinations
 
     @classmethod
@@ -228,15 +232,28 @@ class MinuteHandlerService:
         return choice, hallucinations
 
     @classmethod
-    def predict_meeting(cls, dialogue_entries: list[DialogueEntry]) -> MeetingType:
-        word_count = sum(len(entry["text"].split()) for entry in dialogue_entries)
-        match word_count:
+    def predict_meeting(cls, dialogue_entries: list[DialogueEntry], language: str = "en-GB") -> MeetingType:
+        content_count = cls._count_content(dialogue_entries, language)
+        match content_count:
             case n if n < settings.MIN_WORD_COUNT_FOR_SUMMARY:
                 return MeetingType.too_short
             case n if n < settings.MIN_WORD_COUNT_FOR_FULL_SUMMARY:
                 return MeetingType.short
             case _:
                 return MeetingType.standard
+
+    @classmethod
+    def _count_content(cls, dialogue_entries: list[DialogueEntry], language: str) -> int:
+        """Count content length based on language.
+
+        For languages that use spaces between words (English, etc.), count words.
+        For languages without spaces (Japanese, Chinese, etc.), count characters.
+        """
+        if language.startswith("ja") or language.startswith("zh") or language.startswith("ko"):
+            # For Japanese/Chinese/Korean, count characters (excluding spaces)
+            return sum(len(entry["text"].replace(" ", "")) for entry in dialogue_entries)
+        # For other languages, count words (space-separated)
+        return sum(len(entry["text"].split()) for entry in dialogue_entries)
 
     @classmethod
     async def edit_minutes_with_ai(

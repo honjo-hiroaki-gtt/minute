@@ -1,4 +1,5 @@
 import { TranscriptionForm } from '@/components/audio/types'
+import { LanguageSelect } from '@/components/language-select/language-select'
 import { TemplateSelect } from '@/components/template-select/template-select'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -39,6 +40,16 @@ export const StartTranscriptionSection = ({
           'Upload'
         )}
       </Button>
+      <div className="mb-4">
+        <h3 className="text-semibold mb-1">Language:</h3>
+        <Controller
+          control={form.control}
+          name="language"
+          render={({ field: { value, onChange } }) => (
+            <LanguageSelect value={value} onChange={onChange} />
+          )}
+        />
+      </div>
       <Controller
         control={form.control}
         name="template"

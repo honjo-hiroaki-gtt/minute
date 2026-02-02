@@ -73,6 +73,7 @@ or any other preamble. Simply provide the requested information."""
 async def generate_user_template(
     template: UserTemplate, transcription: Transcription
 ) -> tuple[str, list[LLMHallucination]]:
+    language = transcription.language
     if template.type == TemplateType.DOCUMENT:
         markdown_template = markdownify.markdownify(template.content, heading_style=markdownify.ATX)
 
@@ -84,7 +85,7 @@ async def generate_user_template(
                     date=transcription.created_datetime.strftime("%A %d %B %Y %H:%M:%S"),
                 ),
             },
-            get_transcript_messages(transcription.dialogue_entries or []),
+            get_transcript_messages(transcription.dialogue_entries or [], language),
         ]
         chatbot = create_default_chatbot(FastOrBestLLM.BEST)
         response = await chatbot.chat(messages)

@@ -60,14 +60,14 @@ class TranscriptionServiceManager:
         raise RuntimeError(msg)
 
     async def check_transcription(
-        self, adapter_name: str, async_transcription_message_data: TranscriptionJobMessageData
+        self, adapter_name: str, async_transcription_message_data: TranscriptionJobMessageData, language: str = "en-GB"
     ) -> TranscriptionJobMessageData:
         adapter = self._available_adapters.get(adapter_name)
         if not adapter or not adapter.is_available():
             msg = f"Transcription service {adapter_name} is not available"
             raise TranscriptionFailedError(msg)
         transcription_job = await adapter.check(async_transcription_message_data)
-        if transcription_job.transcript:
+        if transcription_job.transcript and language.startswith("en"):
             for entry in transcription_job.transcript:
                 entry["text"] = convert_american_to_british_spelling(entry["text"])
         return transcription_job
@@ -88,17 +88,18 @@ class TranscriptionServiceManager:
                 transaction.set_data("file_type", file_path.suffix.lower())
 
             adapter = self.select_adaptor(int(duration_seconds))
+            language = transcription.language
             match adapter.adapter_type:
                 case AdapterType.SYNCHRONOUS:
-                    transcription_job = await adapter.start(audio_file_path_or_recording=file_path)
+                    transcription_job = await adapter.start(audio_file_path_or_recording=file_path, language=language)
                 case AdapterType.ASYNC:
-                    transcription_job = await adapter.start(audio_file_path_or_recording=recording)
+                    transcription_job = await adapter.start(audio_file_path_or_recording=recording, language=language)
                 case _:
                     msg = "adapter not recognised"
                     raise RuntimeError(msg)
 
         if not transcription_job.transcript:
-            transcription_job = await self.check_transcription(adapter.name, transcription_job)
+            transcription_job = await self.check_transcription(adapter.name, transcription_job, language)
         return transcription_job
 
     @classmethod

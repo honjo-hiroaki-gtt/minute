@@ -124,6 +124,7 @@ class TranscriptionHandlerService:
         transcript: list[DialogueEntry] | None = None,
         title: str | None = None,
         error: str | None = None,
+        language: str | None = None,
     ) -> None:
         with SessionLocal() as session:
             transcription = session.get(Transcription, transcription_id)
@@ -138,6 +139,8 @@ class TranscriptionHandlerService:
                 transcription.error = error
             if title:
                 transcription.title = title
+            if language:
+                transcription.language = language
             session.add(transcription)
             session.commit()
 
@@ -165,8 +168,14 @@ class TranscriptionHandlerService:
             if transcription_job.transcript:
                 dialogue_entries = await cls.identify_speakers(transcription_job.transcript)
                 meeting_title = await generate_meeting_title(transcript=dialogue_entries)
+                # If language was auto-detected, update it in the database
+                detected_language = transcription_job.detected_language
                 cls.update_transcription(
-                    transcription.id, status=JobStatus.COMPLETED, transcript=dialogue_entries, title=meeting_title
+                    transcription.id,
+                    status=JobStatus.COMPLETED,
+                    transcript=dialogue_entries,
+                    title=meeting_title,
+                    language=detected_language,
                 )
 
         except Exception as e:

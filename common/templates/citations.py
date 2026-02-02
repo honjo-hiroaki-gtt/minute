@@ -16,7 +16,26 @@ async def add_citations_to_minute(
 
     minute = combine_consecutive_citations(minute)
 
+    # Remove any XML tags that may have been included in the output
+    minute = remove_prompt_tags(minute)
+
     return minute or ""
+
+
+def remove_prompt_tags(text: str) -> str:
+    """Remove XML-style tags that may have been included from the prompt."""
+    # Remove common prompt tags that LLM might include in output
+    tags_to_remove = [
+        r"</?meeting_summary>",
+        r"</?transcript>",
+        r"</?task>",
+        r"</?formatting_instructions>",
+        r"</?requirements>",
+        r"</?output>",
+    ]
+    for tag_pattern in tags_to_remove:
+        text = re.sub(tag_pattern, "", text)
+    return text.strip()
 
 
 MAX_CITATION_DISTANCE = 2

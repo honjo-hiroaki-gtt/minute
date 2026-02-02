@@ -2,12 +2,15 @@
 
 from common.database.postgres_models import DialogueEntry
 from common.format_transcript import transcript_as_index_speaker_and_utterance, transcript_as_speaker_and_utterance
+from common.prompts_i18n import get_language_instructions
 
 
-def get_transcript_messages(transcript: list[DialogueEntry]) -> dict[str, str]:
+def get_transcript_messages(transcript: list[DialogueEntry], language: str = "en-GB") -> dict[str, str]:
+    lang_inst = get_language_instructions(language)
+    header = lang_inst["transcript_header"]
     return {
         "role": "user",
-        "content": f"Here is the meeting transcript:\n{transcript_as_speaker_and_utterance(transcript)}",
+        "content": f"{header}\n{transcript_as_speaker_and_utterance(transcript)}",
     }
 
 
